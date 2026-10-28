@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>旅憶地圖｜第15屆 TBSA 全國大專創新企劃競賽</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        cream: '#FDFBF7',
+        paper: '#F4EFE6',
+        forest: '#2D5A27',
+        brown: '#8B5A2B',
+        terra: '#C86D51',
+        sand: '#E6DFD5'
+      },
+      fontFamily: { sans: ['"Noto Sans TC"', 'sans-serif'] }
+    }
+  }
+}
+</script>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: #E9E2D6;
+    background-image: radial-gradient(#d9d0bf 1px, transparent 1px);
+    background-size: 22px 22px;
+    overflow: hidden;
+    color: #3b3125;
+  }
+  #stage-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 16px 72px; }
+  #deck {
+    width: 1280px; height: 720px;
+    position: relative;
+    background: #FDFBF7;
+    border-radius: 28px;
+    box-shadow: 0 30px 60px -20px rgba(80,55,25,.35), 0 0 0 1px #E6DFD5;
+    overflow: hidden;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+  .paper-tex {
+    background-image:
+      radial-gradient(rgba(139,90,43,.05) 1px, transparent 1px),
+      linear-gradient(180deg, #FDFBF7, #F8F3EA);
+    background-size: 14px 14px, 100% 100%;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 44px 56px;
+    opacity: 0; visibility: hidden;
+    transform: translateX(40px);
+    transition: opacity .5s ease, transform .5s ease, visibility .5s;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: translateX(0); z-index: 2; }
+  .slide.prev { transform: translateX(-40px); }
+  .postcard-border {
+    position: absolute; inset: 14px;
+    border: 2px dashed #D8CDB9;
+    border-radius: 20px;
+    pointer-events: none;
+  }
+  .stamp {
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 92px; height: 92px; border-radius: 50%;
+    border: 3px double #C86D51; color: #C86D51;
+    font-weight: 900; font-size: 13px; line-height: 1.2; text-align: center;
+    transform: rotate(-12deg);
+    background: rgba(200,109,81,.06);
+  }
+  .stamp-sq {
+    border: 2px dashed #C86D51; color: #C86D51; padding: 6px 12px;
+    border-radius: 6px; font-weight: 700; font-size: 12px; letter-spacing: .1em;
+    transform: rotate(3deg); display: inline-block; background: rgba(200,109,81,.06);
+  }
+  .card {
+    background: #fff; border: 1.5px solid #E6DFD5; border-radius: 20px;
+    box-shadow: 0 8px 20px -10px rgba(139,90,43,.25);
+  }
+  .tape {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+    width: 90px; height: 24px; background: rgba(200,109,81,.28);
+    border-left: 2px dotted rgba(255,255,255,.7); border-right: 2px dotted rgba(255,255,255,.7);
+  }
+  .title-line { display:inline-block; position:relative; }
+  .title-line::after {
+    content:''; position:absolute; left:0; right:0; bottom:-6px; height:5px;
+    background: #C86D51; border-radius: 4px; opacity:.85;
+  }
+  .step-tab { transition: all .25s; cursor: pointer; border: 1.5px solid #E6DFD5; background:#fff; }
+  .step-tab:hover { border-color:#2D5A27; }
+  .step-tab.on { background:#2D5A27; color:#fff; border-color:#2D5A27; box-shadow: 0 8px 18px -8px rgba(45,90,39,.7); }
+  .step-pane { display:none; animation: pop .45s ease; }
+  .step-pane.on { display:flex; }
+  @keyframes pop { from { opacity:0; transform: translateY(12px) scale(.98);} to { opacity:1; transform:none;} }
+  @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .floaty { animation: floaty 4s ease-in-out infinite; }
+  @keyframes dash { to { stroke-dashoffset: -40; } }
+  .route { stroke-dasharray: 8 8; animation: dash 2s linear infinite; }
+  table.cmp th, table.cmp td { padding: 10px 12px; text-align:center; font-size: 15px; }
+  table.cmp thead th { font-weight: 700; }
+  table.cmp tbody tr { border-top: 1px dashed #E6DFD5; }
+  table.cmp td:first-child { text-align:left; font-weight:700; color:#8B5A2B; }
+  .hl-col { background: rgba(45,90,39,.07); }
+  #drawer { transform: translateX(-100%); transition: transform .35s ease; }
+  #drawer.open { transform: translateX(0); }
+  #overlay { opacity:0; pointer-events:none; transition: opacity .3s; }
+  #overlay.open { opacity:1; pointer-events:auto; }
+  .toc-item { transition: all .2s; }
+  .toc-item:hover { background:#F4EFE6; transform: translateX(4px); }
+  .toc-item.cur { background:#2D5A27; color:#fff; }
+  .stagger > * { opacity:0; transform: translateY(16px); }
+  .slide.active .stagger > * { animation: rise .6s ease forwards; }
+  .slide.active .stagger > *:nth-child(1){animation-delay:.1s}
+  .slide.active .stagger > *:nth-child(2){animation-delay:.22s}
+  .slide.active .stagger > *:nth-child(3){animation-delay:.34s}
+  .slide.active .stagger > *:nth-child(4){animation-delay:.46s}
+  .slide.active .stagger > *:nth-child(5){animation-delay:.58s}
+  @keyframes rise { to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+<!-- 頂部導覽列 -->
+<header class="fixed top-0 left-0 right-0 h-14 px-4 md:px-6 flex items-center justify-between z-40">
+  <div class="flex items-center gap-3">
+    <button id="btn-toc" class="w-10 h-10 rounded-full bg-white border border-sand text-forest hover:bg-forest hover:text-white transition shadow-sm" title="目錄大綱">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-sand text-xs font-bold text-brown shadow-sm">
+      <i class="fa-solid fa-trophy text-terra"></i>第15屆 TBSA 全國大專創新企劃競賽
+    </span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="hidden md:inline text-xs text-brown/70 font-medium"><i class="fa-regular fa-keyboard mr-1"></i>← → / Space 翻頁</span>
+    <button id="btn-full" class="w-10 h-10 rounded-full bg-white border border-sand text-forest hover:bg-forest hover:text-white transition shadow-sm" title="全螢幕">
+      <i class="fa-solid fa-expand" id="full-icon"></i>
+    </button>
+  </div>
+</header>
+
+<!-- 簡報主體 -->
+<div id="stage-wrap">
+  <div id="deck" class="paper-tex">
+
+    <!-- 01 封面 -->
+    <section class="slide active" data-title="封面：旅憶地圖">
+      <div class="postcard-border"></div>
+      <div class="absolute top-10 right-14"><div class="stamp"><i class="fa-solid fa-location-dot text-xl mb-1"></i>TBSA<br>2026</div></div>
+      <div class="h-full flex items-center gap-10 relative z-10 px-6">
+        <div class="flex-1 stagger">
+          <div class="stamp-sq mb-6">生活好朋友類</div>
+          <h1 class="text-[88px] font-black text-forest leading-none tracking-wide">旅憶地圖</h1>
+          <p class="text-[22px] font-bold text-terra mt-3 tracking-[.3em]">TRAVEL MEMORY MAP</p>
+          <p class="text-[32px] font-medium text-brown mt-8 leading-snug">讓旅行回憶，<br>不再只躺在相簿裡。</p>
+          <p class="mt-10 text-[15px] text-brown/80 font-medium border-t border-dashed border-sand pt-4 inline-block">
+            <i class="fa-solid fa-award text-terra mr-2"></i>第15屆 TBSA 全國大專創新企劃競賽｜生活好朋友類
+          </p>
+        </div>
+        <div class="w-[430px] relative h-[470px] hidden md:block">
+          <div class="card absolute top-6 left-4 w-[300px] h-[210px] p-3 rotate-[-6deg] floaty">
+            <div class="w-full h-full rounded-xl bg-gradient-to-br from-forest/80 to-forest/40 flex items-center justify-center text-white text-6xl"><i class="fa-solid fa-mountain-sun"></i></div>
+          </div>
+          <div class="card absolute top-[170px] right-0 w-[290px] h-[200px] p-3 rotate-[5deg]" style="animation: floaty 5s ease-in-out infinite;">
+            <div class="w-full h-full rounded-xl bg-gradient-to-br from-terra/80 to-orange-300/70 flex items-center justify-center text-white text-6xl"><i class="fa-solid fa-umbrella-beach"></i></div>
+          </div>
+          <div class="card absolute bottom-0 left-12 w-[250px] p-4 rotate-[-2deg] bg-paper">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-brown tracking-widest">POSTCARD</span>
+              <i class="fa-solid fa-stamp text-terra"></i>
+            </div>
+            <div class="mt-2 text-sm text-brown/80 leading-relaxed">「這一天的風，<br>我想永遠記得。」</div>
+            <div class="mt-2 border-t border-dashed border-sand pt-2 text-xs text-forest font-bold"><i class="fa-solid fa-location-dot mr-1 text-terra"></i>台東・都蘭</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 問題洞察 -->
+    <section class="slide" data-title="問題洞察：回憶去哪了？">
+      <div class="postcard-border"></div>
+      <div class="relative z-10 h-full flex flex-col px-4">
+        <div class="flex items-center justify-between">
+          <div><span class="text-terra font-bold tracking-widest text-sm">02 ／ PROBLEM</span>
+          <h2 class="text-[40px] font-black text-forest mt-1"><span class="title-line">旅行結束後，回憶去哪了？</span></h2></div>
+          <div class="stamp-sq">問題洞察</div>
+        </div>
+        <p class="mt-6 text-lg text-brown">手機裡有上千張照片，但真正「被記得」的旅行，卻越來越少。</p>
+        <div class="grid grid-cols-3 gap-6 mt-6 flex-1 stagger pb-4">
+          <div class="card p-7 relative">
+            <div class="tape"></div>
+            <div class="w-16 h-16 rounded-2xl bg-forest/10 text-forest flex items-center justify-center text-3xl"><i class="fa-solid fa-images"></i></div>
+            <span class="inline-block mt-5 px-3 py-1 rounded-full bg-forest text-white text-xs font-bold">功能性痛點</span>
+            <h3 class="text-2xl font-black text-forest mt-3">照片散亂，整理耗時</h3>
+            <p class="text-brown mt-3 leading-relaxed text-[16px]">旅行照片混雜在日常相簿中，缺乏時間、地點與故事脈絡，整理一趟旅行往往要花上數小時。</p>
+          </div>
+          <div class="card p-7 relative">
+            <div class="tape" style="background:rgba(45,90,39,.25)"></div>
+            <div class="w-16 h-16 rounded-2xl bg-terra/10 text-terra flex items-center justify-center text-3xl"><i class="fa-solid fa-heart-crack"></i></div>
+            <span class="inline-block mt-5 px-3 py-1 rounded-full bg-terra text-white text-xs font-bold">情感性痛點</span>
+            <h3 class="text-2xl font-black text-terra mt-3">記憶淡忘，變成冰冷檔案</h3>
+            <p class="text-brown mt-3 leading-relaxed text-[16px]">當下的心情與感受沒有被記錄，時間一久，照片只剩下檔名與日期，失去了溫度。</p>
+          </div>
+          <div class="card p-7 relative">
+            <div class="tape" style="background:rgba(139,90,43,.25)"></div>
+            <div class="w-16 h-16 rounded-2xl bg-brown/10 text-brown flex items-center justify-center text-3xl"><i class="fa-solid fa-gift"></i></div>
+            <span class="inline-block mt-5 px-3 py-1 rounded-full bg-brown text-white text-xs font-bold">紀念性痛點</span>
+            <h3 class="text-2xl font-black text-brown mt-3">客製紀念品門檻高</h3>
+            <p class="text-brown mt-3 leading-relaxed text-[16px]">想把回憶做成實體紀念品，需要設計、排版與下單，流程繁瑣、成本與時間門檻都偏高。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 市場機會 -->
+    <section class="slide" data-title="市場機會：為什麼值得解決？">
+      <div class="postcard-border"></div>
+      <div class="relative z-10 h-full flex flex-col px-4">
+        <div class="flex items-center justify-between">
+          <div><span class="text-terra font-bold tracking-widest text-sm">03 ／ OPPORTUNITY</span>
+          <h2 class="text-[40px] font-black text-forest mt-1"><span class="title-line">為什麼值得解決？</span></h2></div>
+          <div class="stamp-sq">市場機會</div>
+        </div>
+        <div class="grid grid-cols-5 gap-6 mt-8 flex-1 pb-4">
+          <div class="col-span-3 card p-8 flex flex-col justify-center relative bg-gradient-to-br from-white to-paper">
+            <span class="text-brown font-bold tracking-wider text-sm"><i class="fa-solid fa-chart-line text-terra mr-2"></i>交通部觀光署 國人旅遊統計</span>
+            <div class="flex items-end gap-3 mt-4">
+              <span id="count-num" class="text-[110px] leading-none font-black text-forest">2.48</span>
+              <span class="text-4xl font-black text-forest pb-4">億</span>
+              <span class="text-xl font-bold text-terra pb-5">國內旅遊次數</span>
+            </div>
+            <p class="text-brown text-lg mt-4 leading-relaxed">台灣已進入<b class="text-terra">「短時高頻旅行」</b>時代，<br>每一次出走都在產生照片，卻很少被好好留下。</p>
+            <div class="mt-5 flex gap-3 flex-wrap">
+              <span class="px-3 py-1.5 rounded-full bg-forest/10 text-forest text-sm font-bold"><i class="fa-solid fa-bolt mr-1"></i>短天數</span>
+              <span class="px-3 py-1.5 rounded-full bg-terra/10 text-terra text-sm font-bold"><i class="fa-solid fa-repeat mr-1"></i>高頻率</span>
+              <span class="px-3 py-1.5 rounded-full bg-brown/10 text-brown text-sm font-bold"><i class="fa-solid fa-camera mr-1"></i>大量照片</span>
+            </div>
+          </div>
+          <div class="col-span-2 flex flex-col gap-5">
+            <div class="card p-6 flex-1 bg-forest text-white border-forest relative overflow-hidden">
+              <i class="fa-solid fa-users absolute -right-3 -bottom-3 text-[110px] opacity-10"></i>
+              <span class="text-xs tracking-widest font-bold text-white/70">TARGET AUDIENCE</span>
+              <div class="text-[56px] font-black
